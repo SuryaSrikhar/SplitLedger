@@ -16,8 +16,6 @@ SplitLedger is a desktop application built with **Core Java, Java Swing, JDBC, a
 - **UI:** Java Swing
 - **Database:** MySQL 8+
 - **Database Connectivity:** JDBC (`mysql-connector-j`)
-- **Data Structures:** `PriorityQueue` (Max-Heaps), `HashMap`, `ArrayList`, Java `record`
-
 ## Project Structure
 
 ```text
