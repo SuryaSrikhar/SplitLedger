@@ -1,3 +1,5 @@
+import java.math.BigDecimal;
+
 public class Models {
     public record User(int id, String name, String email) {
         @Override
@@ -13,7 +15,7 @@ public class Models {
         }
     }
 
-    public record ExpenseItem(int id, String description, String paidBy, double amount, String createdAt) {}
+    public record ExpenseItem(int id, String description, String paidBy, BigDecimal amount, String createdAt) {}
 
-    public record Settlement(String fromUser, String toUser, double amount) {}
+    public record Settlement(User fromUser, User toUser, BigDecimal amount) {}
 }

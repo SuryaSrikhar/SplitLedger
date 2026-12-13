@@ -1,12 +1,12 @@
 # SplitLedger — Group Expense & Debt Settlement System
 
-SplitLedger is a desktop application built with **Core Java, Java Swing, JDBC, and MySQL** for tracking shared group expenses, calculating net balances, and minimizing the number of transactions required to settle debts.
+SplitLedger is a Java-based expense settlement system built with **Core Java, Java Swing, JDBC, and MySQL** for tracking shared group expenses, calculating net balances, and simplifying the transfers required to settle debts.
 
 ## Features
 
 - **User & Group Management:** Register users with regex email validation and duplicate checks, create expense groups, assign members, and delete users or groups with cascading database cleanup.
 - **Atomic Expense Recording:** Log equal-split group expenses inside explicit JDBC transactions (`setAutoCommit(false)`, `commit()`, `rollback()`) so expense entries and individual splits always stay consistent.
-- **Debt Simplification Engine:** Uses a greedy min-cash-flow algorithm backed by two Max-Heaps (`PriorityQueue`) to compute the minimum number of transfers needed to settle all group balances in $O(N \log N)$ time.
+- **Debt Simplification Engine:** Uses a greedy min-cash-flow algorithm backed by two Max-Heaps (`PriorityQueue`) to settle all group balances in at most $N - 1$ transfers, in $O(N \log N)$ time.
 - **Interactive Desktop UI:** Built with Java Swing featuring tabbed workflows (**Users & Groups**, **Expenses**, **Balances & Settlements**), dropdown-based entity selection, confirmation dialogs, and read-only data tables.
 - **SQL Injection Protection:** All database queries use JDBC `PreparedStatement`.
 

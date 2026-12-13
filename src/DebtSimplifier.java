@@ -1,47 +1,35 @@
+import java.math.BigDecimal;
 import java.util.*;
 
 public class DebtSimplifier {
 
-    private record BalanceNode(String userName, double amount) {}
+    private record BalanceNode(Models.User user, BigDecimal amount) {}
 
-    public static List<Models.Settlement> simplifyDebts(Map<String, Double> netBalances) {
-        // Max-heaps: largest creditor and largest debtor at the top
-        PriorityQueue<BalanceNode> creditors = new PriorityQueue<>(
-            (a, b) -> Double.compare(b.amount(), a.amount())
-        );
-        PriorityQueue<BalanceNode> debtors = new PriorityQueue<>(
-            (a, b) -> Double.compare(b.amount(), a.amount())
-        );
+    // Greedy min-cash-flow: the largest debtor pays the largest creditor.
+    // Needs at most (members - 1) transfers, though not always the fewest possible.
+    public static List<Models.Settlement> simplifyDebts(Map<Models.User, BigDecimal> netBalances) {
+        Comparator<BalanceNode> largestFirst = Comparator
+            .comparing((BalanceNode n) -> n.amount()).reversed()
+            .thenComparingInt(n -> n.user().id());
+        PriorityQueue<BalanceNode> creditors = new PriorityQueue<>(largestFirst);
+        PriorityQueue<BalanceNode> debtors = new PriorityQueue<>(largestFirst);
 
-        for (Map.Entry<String, Double> entry : netBalances.entrySet()) {
-            double bal = Math.round(entry.getValue() * 100.0) / 100.0;
-            if (bal >= 0.01) {
-                creditors.add(new BalanceNode(entry.getKey(), bal));
-            } else if (bal <= -0.01) {
-                debtors.add(new BalanceNode(entry.getKey(), Math.abs(bal)));
-            }
-        }
+        netBalances.forEach((user, balance) -> {
+            if (balance.signum() > 0) creditors.add(new BalanceNode(user, balance));
+            else if (balance.signum() < 0) debtors.add(new BalanceNode(user, balance.negate()));
+        });
 
         List<Models.Settlement> settlements = new ArrayList<>();
-
         while (!creditors.isEmpty() && !debtors.isEmpty()) {
             BalanceNode creditor = creditors.poll();
             BalanceNode debtor = debtors.poll();
+            BigDecimal amount = creditor.amount().min(debtor.amount());
+            settlements.add(new Models.Settlement(debtor.user(), creditor.user(), amount));
 
-            double settledAmount = Math.min(creditor.amount(), debtor.amount());
-            settledAmount = Math.round(settledAmount * 100.0) / 100.0;
-
-            settlements.add(new Models.Settlement(debtor.userName(), creditor.userName(), settledAmount));
-
-            double remainingCredit = creditor.amount() - settledAmount;
-            double remainingDebt = debtor.amount() - settledAmount;
-
-            if (remainingCredit >= 0.01) {
-                creditors.add(new BalanceNode(creditor.userName(), remainingCredit));
-            }
-            if (remainingDebt >= 0.01) {
-                debtors.add(new BalanceNode(debtor.userName(), remainingDebt));
-            }
+            BigDecimal credit = creditor.amount().subtract(amount);
+            BigDecimal debt = debtor.amount().subtract(amount);
+            if (credit.signum() > 0) creditors.add(new BalanceNode(creditor.user(), credit));
+            if (debt.signum() > 0) debtors.add(new BalanceNode(debtor.user(), debt));
         }
         return settlements;
     }

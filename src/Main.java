@@ -1,6 +1,7 @@
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -121,7 +122,7 @@ public class Main extends JFrame {
             if (u == null) throw new IllegalArgumentException("No user selected.");
             int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Delete user \"" + u.name() + "\" and all their expenses/splits?",
+                "Delete user \"" + u.name() + "\"? Users with recorded expenses cannot be deleted.",
                 "Confirm Delete User",
                 JOptionPane.YES_NO_OPTION
             );
@@ -144,6 +145,8 @@ public class Main extends JFrame {
             );
             if (confirm == JOptionPane.YES_OPTION) {
                 dao.deleteGroup(g.id());
+                balanceTableModel.setRowCount(0);
+                settlementTableModel.setRowCount(0);
                 showInfo("Group deleted.");
                 refreshAllDropdowns();
             }
@@ -192,9 +195,9 @@ public class Main extends JFrame {
             Models.Group g = (Models.Group) expenseGroupBox.getSelectedItem();
             Models.User payer = (Models.User) payerBox.getSelectedItem();
             if (g == null || payer == null) throw new IllegalArgumentException("Select a group that has members.");
-            double amount;
+            BigDecimal amount;
             try {
-                amount = Double.parseDouble(amountField.getText().trim());
+                amount = new BigDecimal(amountField.getText().trim());
             } catch (NumberFormatException ex) {
                 throw new IllegalArgumentException("Enter a valid numeric amount.");
             }
@@ -254,7 +257,7 @@ public class Main extends JFrame {
         JTable settlementTable = new JTable(settlementTableModel);
         settlementTable.getTableHeader().setReorderingAllowed(false);
         JPanel right = new JPanel(new BorderLayout());
-        right.setBorder(BorderFactory.createTitledBorder("Simplified Settlements (Minimum Transfers)"));
+        right.setBorder(BorderFactory.createTitledBorder("Simplified Settlements"));
         right.add(new JScrollPane(settlementTable), BorderLayout.CENTER);
 
         split.setLeftComponent(left);
@@ -324,10 +327,10 @@ public class Main extends JFrame {
         Models.Group selected = (Models.Group) balanceGroupBox.getSelectedItem();
         if (selected == null) throw new IllegalArgumentException("Select a group first.");
 
-        Map<String, Double> balances = dao.getNetBalances(selected.id());
+        Map<Models.User, BigDecimal> balances = dao.getNetBalances(selected.id());
         balanceTableModel.setRowCount(0);
-        balances.forEach((name, bal) ->
-            balanceTableModel.addRow(new Object[]{name, String.format("%.2f", bal)})
+        balances.forEach((user, bal) ->
+            balanceTableModel.addRow(new Object[]{label(user, balances), String.format("%.2f", bal)})
         );
 
         List<Models.Settlement> settlements = DebtSimplifier.simplifyDebts(balances);
@@ -337,10 +340,16 @@ public class Main extends JFrame {
         } else {
             for (Models.Settlement s : settlements) {
                 settlementTableModel.addRow(new Object[]{
-                    s.fromUser(), s.toUser(), String.format("%.2f", s.amount())
+                    label(s.fromUser(), balances), label(s.toUser(), balances), String.format("%.2f", s.amount())
                 });
             }
         }
+    }
+
+    // Adds the ID only when two members of the group share a name
+    private static String label(Models.User user, Map<Models.User, BigDecimal> members) {
+        boolean shared = members.keySet().stream().filter(m -> m.name().equals(user.name())).count() > 1;
+        return shared ? user.name() + " (ID " + user.id() + ")" : user.name();
     }
 
     @FunctionalInterface
